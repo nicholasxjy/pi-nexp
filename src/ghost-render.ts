@@ -6,7 +6,7 @@ export interface GhostRenderDeps {
 	styleDim: (text: string) => string;
 }
 
-const TRAILING_ANSI_ONLY = /^(?:\x1b\[[0-9;]*m|\x1b_[^\x07]*\x07)*$/;
+const TRAILING_ANSI_OR_PADDING = /^(?: |\x1b\[[0-9;]*m|\x1b_[^\x07]*\x07)*$/;
 const TRAILING_BORDER_OR_RESET = /^(?:\x1b\[[0-9;]*m)*[│┃║▕\]](?:\x1b\[[0-9;]*m)* *$/;
 
 /**
@@ -36,7 +36,7 @@ export function injectGhostTextIntoLine(
 
 	const leadingSpaces = spaceMatch[1];
 	const trailing = spaceMatch[2];
-	if (trailing && !TRAILING_ANSI_ONLY.test(trailing) && !TRAILING_BORDER_OR_RESET.test(trailing)) {
+	if (!TRAILING_ANSI_OR_PADDING.test(trailing) && !TRAILING_BORDER_OR_RESET.test(trailing)) {
 		return line;
 	}
 

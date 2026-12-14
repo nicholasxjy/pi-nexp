@@ -300,6 +300,26 @@ it("uses Pi's effective conversation for automatic and manual prediction and rej
 	assert.equal(app.editor.getText(), "");
 });
 
+it("shows automatic predictions after an extension appends session metadata", async (t) => {
+	const app = setup(t);
+	app.assistant("The changes are ready to test");
+
+	app.emit({ type: "agent_settled", aborted: false });
+	assert.equal(app.requests.length, 1);
+	app.session.appendCustomEntry("work-duration", { ms: 100 });
+	app.session.appendCustomEntry("usage-note", { tokens: 10 });
+	app.requests[0].respond(suggestion);
+	await setImmediate();
+	assert.ok(app.render().includes(suggestion));
+
+	const stale = app.predict();
+	app.user("A newer conversation message");
+	app.session.appendCustomEntry("work-duration", { ms: 200 });
+	stale.respond(suggestion);
+	await stale.done;
+	assert.ok(!app.render().includes(suggestion));
+});
+
 it("automatically predicts from a summary-only Pi projection", async (t) => {
 	for (const role of ["compactionSummary", "branchSummary"]) {
 		await t.test(role, async (t) => {
@@ -442,6 +462,7 @@ it("runs reuse mode on auto after context_with_system -> agent_end and falls bac
 		messages: [{ role: "system", content: "Main system prompt" }, { role: "user", content: "Add unit tests" }],
 	});
 	app.emit({ type: "agent_end", messages: [a1] });
+	app.session.appendCustomEntry("work-duration", { ms: 100 });
 	app.emit({ type: "agent_settled", aborted: false });
 
 	assert.equal(app.requests.length, 1);

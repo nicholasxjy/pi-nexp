@@ -87,6 +87,15 @@ function findNormalFinalAssistant(messages: readonly MessageLike[]): MessageLike
 	return undefined;
 }
 
+function getContextLeafId(session: ExtensionContext["sessionManager"]): string | null {
+	let entry = session.getLeafEntry();
+	// Extension metadata advances the leaf without changing the model context.
+	while (entry?.type === "custom") {
+		entry = entry.parentId === null ? undefined : session.getEntry(entry.parentId);
+	}
+	return entry?.id ?? null;
+}
+
 export default function (pi: ExtensionAPI) {
 	let inFlight: AbortController | undefined;
 	let requestSeq = 0;
@@ -159,7 +168,7 @@ export default function (pi: ExtensionAPI) {
 			modelKey: captured.modelKey,
 			thinkingLevel: captured.thinkingLevel,
 			sessionId: captured.sessionId,
-			leafId: ctx.sessionManager.getLeafId?.() ?? null,
+			leafId: getContextLeafId(ctx.sessionManager),
 			capturedAt: Date.now(),
 		};
 	};
@@ -219,7 +228,7 @@ export default function (pi: ExtensionAPI) {
 		abortInFlight(ctx);
 		ghostEditor.clearGhostText();
 
-		const leafIdAtStart = ctx.sessionManager.getLeafId?.() ?? null;
+		const leafIdAtStart = getContextLeafId(ctx.sessionManager);
 		const sessionIdAtStart = ctx.sessionManager.getSessionId?.();
 		const messages = preloaded?.messages ?? ctx.sessionManager.buildSessionProjection().messages;
 
@@ -317,7 +326,7 @@ export default function (pi: ExtensionAPI) {
 			usage: result.usage,
 		});
 
-		const currentLeafId = ctx.sessionManager.getLeafId?.() ?? null;
+		const currentLeafId = getContextLeafId(ctx.sessionManager);
 		const stillIdle = typeof ctx.isIdle === "function" ? ctx.isIdle() : true;
 		const hasPending = typeof ctx.hasPendingMessages === "function" ? ctx.hasPendingMessages() : false;
 		if (!stillIdle || hasPending || currentLeafId !== leafIdAtStart || ctx.ui.getEditorText().length > 0) {

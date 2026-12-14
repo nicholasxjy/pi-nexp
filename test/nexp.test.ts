@@ -564,6 +564,16 @@ describe("ghost text line injection with real pi-tui widths", () => {
 		assert.equal(visibleWidth(renderedReset), visibleWidth(resetLine));
 	});
 
+	it("fills the editor padding before Slate’s foreground reset and fullscreen margin", () => {
+		const prefix = `  \x1b[36m❯ \x1b[39m\x1b[38;2;220;220;220m\x1b_pi:c\x07\x1b_pi:fc\x07 ${FAKE_CURSOR_END}`;
+		const margin = "\x1b[39m  ";
+		const line = `${prefix}${" ".repeat(20)}${margin}`;
+
+		const rendered = injectGhostTextIntoLine(line, "Run tests", 1, realDeps);
+		assert.equal(rendered, `${prefix}\x1b[2mRun tests\x1b[22m${" ".repeat(11)}${margin}`);
+		assert.equal(visibleWidth(rendered), visibleWidth(line));
+	});
+
 	it("handles narrow widths cleanly and rejects non-space text after cursor", () => {
 		const narrow = `${FAKE_CURSOR_END}   `;
 		const renderedNarrow = injectGhostTextIntoLine(narrow, "测试很长的提示词", 0, realDeps);
